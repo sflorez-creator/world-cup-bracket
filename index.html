@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>World Cup 2026 Bracket Predictor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&display=swap');
+  :root{
+    --turf:#0B1F17; --turf-light:#142C21; --panel:#1F4D38; --line:#3A6651;
+    --chalk:#F4F1E8; --chalk-dim:#B9C9BE; --card:#FFC838;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;background:var(--turf);color:var(--chalk);font-family:'Archivo',sans-serif;min-height:100vh;}
+  #root{max-width:1500px;margin:0 auto;padding:20px;}
+  .app{background:radial-gradient(circle at 15% 0%, #163826 0%, var(--turf) 55%);border-radius:20px;padding:28px 24px 36px;min-height:640px;}
+  .header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap;}
+  .eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--card);font-weight:700;margin-bottom:4px;}
+  h1{font-family:'Anton',sans-serif;font-weight:400;font-size:clamp(26px,3.4vw,40px);margin:0;line-height:.95;text-transform:uppercase;}
+  h1 span{color:var(--card);}
+  .name-entry{display:flex;align-items:center;gap:10px;background:var(--turf-light);border:1px solid var(--line);border-radius:10px;padding:8px 12px;}
+  .name-entry label{font-size:11px;color:var(--chalk-dim);text-transform:uppercase;letter-spacing:.08em;font-weight:600;}
+  .name-entry input{background:transparent;border:none;outline:none;color:var(--chalk);font-weight:700;font-size:14px;width:150px;border-bottom:1px solid var(--line);padding:3px 0;}
+  .tabs{display:flex;gap:6px;margin-bottom:20px;}
+  .tab{font-weight:700;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;padding:9px 18px;border-radius:999px;cursor:pointer;border:1.5px solid var(--line);background:transparent;color:var(--chalk-dim);}
+  .tab.active{background:var(--chalk);color:var(--turf);border-color:var(--chalk);}
+  .toolbar{display:flex;gap:10px;margin-bottom:18px;align-items:center;flex-wrap:wrap;}
+  .btn{font-weight:700;font-size:12.5px;letter-spacing:.03em;text-transform:uppercase;border-radius:8px;padding:9px 16px;cursor:pointer;border:1.5px solid var(--line);background:var(--turf-light);color:var(--chalk);}
+  .btn-primary{border-color:var(--card);background:var(--card);color:#1A1300;}
+  .status-msg{font-size:12px;color:var(--chalk-dim);margin-left:4px;}
+  .note{font-size:12.5px;color:var(--chalk-dim);background:var(--turf-light);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:20px;line-height:1.5;}
+  .bracket-scroll{overflow-x:auto;padding-bottom:8px;}
+  .bracket{display:flex;gap:34px;min-width:1400px;align-items:center;padding:6px 2px;}
+  .round-col{display:flex;flex-direction:column;justify-content:space-around;min-width:178px;}
+  .round-label{font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--card);text-align:center;margin-bottom:4px;}
+  .round-pts{font-size:10px;color:var(--chalk-dim);text-align:center;margin:-2px 0 8px;text-transform:uppercase;letter-spacing:.06em;}
+  .matchup{display:flex;flex-direction:column;gap:3px;}
+  .slot{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--turf-light);border:1.5px solid var(--line);border-radius:7px;padding:8px 10px;font-size:13px;font-weight:600;color:var(--chalk-dim);min-height:36px;}
+  .slot.empty{color:#445a4f;font-style:italic;font-weight:500;}
+  .slot.picked{background:var(--panel);color:var(--chalk);border-color:#3E7C5C;}
+  .slot.eliminated{opacity:.45;text-decoration:line-through;}
+  .score-input{width:30px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:5px;color:var(--chalk);text-align:center;font-size:12px;padding:2px 0;font-weight:700;}
+  .match-meta{font-size:9.5px;color:#5d7a6c;text-align:center;margin-top:2px;line-height:1.3;}
+  .connector{position:relative;width:24px;flex-shrink:0;}
+  .champion-col{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:200px;}
+  .trophy{width:100%;background:linear-gradient(180deg,var(--panel),var(--turf-light));border:2px solid var(--card);border-radius:14px;padding:18px 14px;text-align:center;}
+  .trophy-label{font-size:10px;letter-spacing:.14em;color:var(--card);text-transform:uppercase;font-weight:700;}
+  .champ-name{font-weight:900;font-size:22px;text-transform:uppercase;margin-top:6px;min-height:28px;}
+  .champ-name.empty{color:#48604F;font-size:14px;font-weight:600;font-style:italic;text-transform:none;}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;font-size:11.5px;color:var(--chalk-dim);}
+  .legend span{display:flex;align-items:center;gap:6px;}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block;}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  thead th{text-align:left;padding:10px 14px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--card);border-bottom:2px solid var(--line);font-weight:700;}
+  tbody td{padding:11px 14px;border-bottom:1px solid var(--line);}
+  .rank-badge{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font-weight:800;font-size:12px;background:var(--turf-light);color:var(--chalk-dim);}
+  .empty-lb{padding:40px;text-align:center;color:var(--chalk-dim);font-style:italic;}
+  .pin-gate{max-width:360px;margin:40px auto;text-align:center;background:var(--turf-light);border:1px solid var(--line);border-radius:14px;padding:28px 24px;}
+  .pin-input{width:100px;background:var(--turf);border:1px solid var(--line);border-radius:8px;color:var(--chalk);padding:10px 12px;font-size:16px;text-align:center;letter-spacing:.3em;}
+  .pin-error{color:#D94F4F;font-size:12.5px;margin-top:10px;font-weight:600;}
+  .admin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:20px;}
+  .admin-round-title{font-weight:800;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--card);margin-bottom:10px;}
+  .admin-card{background:var(--turf-light);border:1px solid var(--line);border-radius:10px;padding:10px 12px;}
+  .admin-row{display:flex;gap:6px;align-items:center;}
+  .admin-vs{font-size:10px;color:#5d7a6c;text-align:center;margin:3px 0;text-transform:uppercase;letter-spacing:.1em;}
+  .admin-team{flex:1;background:transparent;border:1px solid #233a2e;border-radius:6px;color:#7a948a;padding:6px 8px;font-size:12.5px;font-weight:500;font-style:italic;}
+  .admin-score{width:34px;background:var(--turf);border:1px solid var(--line);border-radius:6px;color:var(--card);padding:6px 4px;font-size:13px;font-weight:800;text-align:center;}
+  .winner-tag{margin-top:8px;font-size:11px;color:#9fd9bc;font-weight:700;}
+  .connect-warning{background:#3a1f1f;border:1px solid #6b3232;color:#f2c9c9;padding:14px 16px;border-radius:10px;margin-bottom:18px;font-size:13px;line-height:1.5;}
+  @media (max-width: 720px){ .bracket{min-width:1200px;} .header{flex-direction:column;align-items:flex-start;} }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<!-- React (no build step needed) -->
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<!-- Supabase client -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useCallback, useMemo } = React;
+
+// ════════════════════════════════════════════════════════════
+//  SUPABASE CONFIG — paste your Project URL and anon key below
+//  (See SETUP.md for where to find these — it's a 2-minute step)
+// ════════════════════════════════════════════════════════════
+const SUPABASE_URL = "https://kcywurpgjpepigrylfyy.supabase.co/rest/v1/";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtjeXd1cnBnanBlcGlncnlsZnl5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2MTgyNTMsImV4cCI6MjA5ODE5NDI1M30.6HR95nGdMfdagqEXfh20ZRJa7u7UiQeB4_zeah8B0FU";
+
+const supabaseReady = SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20;
+const sb = supabaseReady ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+// ---- storage shim: mirrors the get/set/list API, backed by Supabase table "kv_store" ----
+// Table schema (see SETUP.md): key text primary key, value text, shared boolean, updated_at timestamptz
+const storage = {
+  async get(key, shared) {
+    if (!sb) return null;
+    const { data, error } = await sb.from("kv_store").select("value").eq("key", key).eq("shared", !!shared).maybeSingle();
+    if (error || !data) return null;
+    return { key, value: data.value, shared: !!shared };
+  },
+  async set(key, value, shared) {
+    if (!sb) return null;
+    const { error } = await sb.from("kv_store").upsert({ key, value, shared: !!shared, updated_at: new Date().toISOString() });
+    if (error) return null;
+    return { key, value, shared: !!shared };
+  },
+  async list(prefix, shared) {
+    if (!sb) return null;
+    const { data, error } = await sb.from("kv_store").select("key").eq("shared", !!shared).like("key", (prefix || "") + "%");
+    if (error) return null;
+    return { keys: (data || []).map((r) => r.key), prefix, shared: !!shared };
+  },
+};
+
+// ---- Per-browser identity for "personal" (non-shared) keys ----
+// Since there's no login system, each browser gets a random local ID so
+// "my-bracket" / "my-team-name" stay personal to that device.
+function getClientId() {
+  let id = localStorage.getItem("wc-client-id");
+  if (!id) {
+    id = "c_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    localStorage.setItem("wc-client-id", id);
+  }
+  return id;
+}
+const CLIENT_ID = getClientId();
+const personalKey = (k) => `${k}::${CLIENT_ID}`;
+
+// ---- Round of 32 — confirmed matchups ----
+const R32_SEEDS = [
+  ["South Africa", "Canada"], ["Brazil", "Japan"], ["Germany", "Paraguay"], ["Netherlands", "Morocco"],
+  ["Ivory Coast", "Norway"], ["France", "Sweden"], ["Mexico", "Ecuador"], ["England", "DR Congo"],
+  ["Belgium", "Senegal"], ["USA", "Bosnia and Herzegovina"], ["Spain", "Austria"], ["Portugal", "Croatia"],
+  ["Switzerland", "Algeria"], ["Australia", "Egypt"], ["Argentina", "Cape Verde"], ["Colombia", "Ghana"],
+];
+const R32_INFO = [
+  { date: "Jun 28", venue: "SoFi Stadium, Los Angeles" }, { date: "Jun 29", venue: "NRG Stadium, Houston" },
+  { date: "Jun 29", venue: "Gillette Stadium, Foxborough" }, { date: "Jun 30", venue: "Estadio BBVA, Monterrey" },
+  { date: "Jun 30", venue: "AT&T Stadium, Arlington" }, { date: "Jun 30", venue: "MetLife Stadium, New Jersey" },
+  { date: "Jul 1", venue: "Estadio Azteca, Mexico City" }, { date: "Jul 1", venue: "Mercedes-Benz Stadium, Atlanta" },
+  { date: "Jul 1", venue: "Lumen Field, Seattle" }, { date: "Jul 2", venue: "Levi's Stadium, Santa Clara" },
+  { date: "Jul 2", venue: "SoFi Stadium, Los Angeles" }, { date: "Jul 3", venue: "BMO Field, Toronto" },
+  { date: "Jul 3", venue: "BC Place, Vancouver" }, { date: "Jul 3", venue: "AT&T Stadium, Arlington" },
+  { date: "Jul 3", venue: "Hard Rock Stadium, Miami" }, { date: "Jul 3", venue: "Arrowhead Stadium, Kansas City" },
+];
+const ROUNDS = [
+  { key: "r32", label: "Round of 32", pts: 2, count: 16 },
+  { key: "r16", label: "Round of 16", pts: 4, count: 8 },
+  { key: "qf", label: "Quarter-Finals", pts: 8, count: 4 },
+  { key: "sf", label: "Semi-Finals", pts: 16, count: 2 },
+  { key: "f", label: "Final", pts: 32, count: 1 },
+];
+const ADMIN_PIN = "2026";
+
+function emptyBracket() {
+  const b = {};
+  ROUNDS.forEach((r) => { b[r.key] = Array.from({ length: r.count }, () => ({ home: "", away: "", winner: "", homeScore: "", awayScore: "" })); });
+  b.r32 = R32_SEEDS.map(([h, a], idx) => ({ home: h, away: a, winner: "", homeScore: "", awayScore: "", date: R32_INFO[idx].date, venue: R32_INFO[idx].venue }));
+  b.champion = "";
+  return b;
+}
+function clearDownstream(bo, rk, mi) {
+  const ri = ROUNDS.findIndex((r) => r.key === rk);
+  if (ri >= ROUNDS.length - 1) { bo.champion = ""; return; }
+  const m = bo[rk][mi];
+  m.winner = ""; m.homeScore = ""; m.awayScore = "";
+  const nrk = ROUNDS[ri + 1].key, nmi = Math.floor(mi / 2), slot = mi % 2 === 0 ? "home" : "away";
+  const nm = bo[nrk] ? bo[nrk][nmi] : null;
+  if (nm) { nm[slot] = ""; clearDownstream(bo, nrk, nmi); } else { bo.champion = ""; }
+}
+function propagateWinner(bo, rk, mi, winnerName) {
+  const ri = ROUNDS.findIndex((r) => r.key === rk);
+  if (ri >= ROUNDS.length - 1) { bo.champion = winnerName; return; }
+  const nrk = ROUNDS[ri + 1].key, nmi = Math.floor(mi / 2), slot = mi % 2 === 0 ? "home" : "away";
+  const nm = bo[nrk][nmi];
+  if (nm[slot] !== winnerName) {
+    nm[slot] = winnerName; nm.winner = ""; nm.homeScore = ""; nm.awayScore = "";
+    clearDownstream(bo, nrk, nmi);
+  }
+}
+function applyScore(bo, rk, mi, side, value) {
+  const m = bo[rk][mi];
+  m[side === "home" ? "homeScore" : "awayScore"] = value;
+  const hs = m.homeScore, as = m.awayScore;
+  if (m.home && m.away && hs !== "" && as !== "") {
+    const hsN = Number(hs), asN = Number(as);
+    if (hsN !== asN) {
+      const winnerName = hsN > asN ? m.home : m.away;
+      if (m.winner !== winnerName) { m.winner = winnerName; propagateWinner(bo, rk, mi, winnerName); }
+    } else if (m.winner) { m.winner = ""; clearDownstream(bo, rk, mi); }
+  } else if (m.winner) { m.winner = ""; clearDownstream(bo, rk, mi); }
+}
+
+function StorageStatus({ state }) {
+  const map = { idle: "", saving: "Saving…", saved: "Saved ✓", error: "Couldn't save — try again", loading: "Loading…" };
+  return <span className="status-msg">{map[state] || ""}</span>;
+}
+
+function Slot({ rk, mi, side, match, onScoreChange }) {
+  const name = match[side];
+  const empty = !name;
+  const isWinner = match.winner && match.winner === name;
+  const isLoser = match.winner && match.winner !== name && !empty;
+  const cls = "slot" + (empty ? " empty" : "") + (isWinner ? " picked" : "") + (isLoser ? " eliminated" : "");
+  const scoreVal = side === "home" ? match.homeScore : match.awayScore;
+  return (
+    <div className={cls}>
+      <span>{empty ? "TBD" : name}</span>
+      {!empty && (
+        <input type="text" inputMode="numeric" className="score-input" placeholder="–" value={scoreVal}
+          onChange={(e) => onScoreChange(rk, mi, side, e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
+      )}
+    </div>
+  );
+}
+
+function Connector({ height }) {
+  return (
+    <div className="connector" style={{ height }}>
+      <svg viewBox={`0 0 24 ${height}`} preserveAspectRatio="none" style={{ position: "absolute", top: 0, left: 0, height: "100%", width: "100%" }}>
+        <path d={`M0,${height * 0.25} H12 V${height * 0.75} H24`} fill="none" stroke="#3A6651" strokeWidth="2" />
+      </svg>
+    </div>
+  );
+}
+
+function App() {
+  const [teamName, setTeamName] = useState("");
+  const [bracket, setBracket] = useState(emptyBracket());
+  const [view, setView] = useState("bracket");
+  const [saveState, setSaveState] = useState("idle");
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [lbLoading, setLbLoading] = useState(false);
+  const [actualResults, setActualResults] = useState(null);
+  const [adminUnlocked, setAdminUnlocked] = useState(false);
+  const [pinInput, setPinInput] = useState("");
+  const [pinError, setPinError] = useState("");
+  const [adminSaveState, setAdminSaveState] = useState("idle");
+
+  useEffect(() => {
+    (async () => {
+      try { const r = await storage.get(personalKey("my-team-name"), false); if (r && r.value) setTeamName(r.value); } catch (e) {}
+      try { const r = await storage.get(personalKey("my-bracket"), false); if (r && r.value) setBracket(JSON.parse(r.value)); } catch (e) {}
+      try { const r = await storage.get("actual-results", true); if (r && r.value) setActualResults(JSON.parse(r.value)); } catch (e) {}
+    })();
+  }, []);
+
+  const persist = useCallback(async (nextBracket, nextName) => {
+    setSaveState("saving");
+    try {
+      await storage.set(personalKey("my-bracket"), JSON.stringify(nextBracket), false);
+      if (nextName !== undefined) await storage.set(personalKey("my-team-name"), nextName, false);
+      const finalName = (nextName !== undefined ? nextName : teamName).trim();
+      if (finalName) {
+        await storage.set("entry:" + finalName.toLowerCase(), JSON.stringify({ name: finalName, bracket: nextBracket, updatedAt: Date.now() }), true);
+      }
+      setSaveState("saved"); setTimeout(() => setSaveState("idle"), 1500);
+    } catch (e) { setSaveState("error"); }
+  }, [teamName]);
+
+  const commitName = () => persist(bracket, teamName);
+
+  const updateUserScore = (rk, mi, side, value) => {
+    setBracket((prev) => {
+      const next = JSON.parse(JSON.stringify(prev));
+      applyScore(next, rk, mi, side, value);
+      persist(next);
+      return next;
+    });
+  };
+
+  const resetBracket = () => { const fresh = emptyBracket(); setBracket(fresh); persist(fresh); };
+
+  const persistActualResults = useCallback(async (next) => {
+    setAdminSaveState("saving");
+    try { await storage.set("actual-results", JSON.stringify(next), true); setAdminSaveState("saved"); setTimeout(() => setAdminSaveState("idle"), 1500); }
+    catch (e) { setAdminSaveState("error"); }
+  }, []);
+
+  const updateAdminScore = (rk, mi, side, value) => {
+    setActualResults((prev) => {
+      const next = JSON.parse(JSON.stringify(prev || emptyBracket()));
+      applyScore(next, rk, mi, side, value);
+      persistActualResults(next);
+      return next;
+    });
+  };
+
+  const resetActualResults = () => { const fresh = emptyBracket(); setActualResults(fresh); persistActualResults(fresh); };
+
+  const tryUnlockAdmin = () => {
+    if (pinInput === ADMIN_PIN) { setAdminUnlocked(true); setPinError(""); }
+    else setPinError("Wrong PIN — ask whoever set up the pool.");
+  };
+
+  const computeScore = useCallback((b) => {
+    if (!actualResults) return { total: 0, breakdown: {} };
+    let total = 0; const breakdown = {};
+    ROUNDS.forEach((r) => {
+      let pts = 0;
+      const ar = actualResults[r.key] || [];
+      (b[r.key] || []).forEach((m, idx) => {
+        const a = ar[idx];
+        if (!a || !a.winner) return;
+        if (m.winner && m.winner === a.winner) {
+          pts += r.pts;
+          if (m.homeScore !== "" && m.awayScore !== "" && a.homeScore !== undefined && a.awayScore !== undefined &&
+              String(m.homeScore) === String(a.homeScore) && String(m.awayScore) === String(a.awayScore)) pts += 1;
+        }
+      });
+      breakdown[r.key] = pts; total += pts;
+    });
+    return { total, breakdown };
+  }, [actualResults]);
+
+  const myScore = useMemo(() => computeScore(bracket), [bracket, computeScore]);
+
+  const loadLeaderboard = useCallback(async () => {
+    setLbLoading(true);
+    try {
+      const listRes = await storage.list("entry:", true);
+      const keys = (listRes && listRes.keys) || [];
+      const entries = [];
+      for (const k of keys) {
+        try {
+          const res = await storage.get(k, true);
+          if (res && res.value) {
+            const parsed = JSON.parse(res.value);
+            const scored = computeScore(parsed.bracket || emptyBracket());
+            entries.push({ name: parsed.name, total: scored.total, breakdown: scored.breakdown });
+          }
+        } catch (e) {}
+      }
+      entries.sort((a, b) => b.total - a.total);
+      setLeaderboard(entries);
+    } catch (e) { setLeaderboard([]); }
+    setLbLoading(false);
+  }, [computeScore]);
+
+  useEffect(() => { if (view === "leaderboard") loadLeaderboard(); }, [view]);
+
+  const totalPts = myScore.total;
+
+  return (
+    <div className="app">
+      {!supabaseReady && (
+        <div className="connect-warning">
+          ⚠️ Not connected to a shared backend yet. Picks will only save in this browser. See SETUP.md to connect
+          Supabase so everyone's picks and the leaderboard sync across devices.
+        </div>
+      )}
+
+      <div className="header">
+        <div>
+          <div className="eyebrow">World Cup 2026 · Knockout Stage</div>
+          <h1>Bracket <span>Predictor</span></h1>
+        </div>
+        <div className="name-entry">
+          <label>Team</label>
+          <input type="text" placeholder="Your name" value={teamName}
+            onChange={(e) => setTeamName(e.target.value)} onBlur={commitName}
+            onKeyDown={(e) => { if (e.key === "Enter") commitName(); }} />
+        </div>
+      </div>
+
+      <div className="tabs">
+        <div className={"tab" + (view === "bracket" ? " active" : "")} onClick={() => setView("bracket")}>My Bracket</div>
+        <div className={"tab" + (view === "leaderboard" ? " active" : "")} onClick={() => setView("leaderboard")}>Leaderboard</div>
+        <div className={"tab" + (view === "admin" ? " active" : "")} onClick={() => setView("admin")}>Admin</div>
+      </div>
+
+      {view === "bracket" && (
+        <React.Fragment>
+          <div className="toolbar">
+            <button className="btn" onClick={resetBracket}>Reset Bracket</button>
+            <button className="btn btn-primary" onClick={() => persist(bracket, teamName)}>Save Picks</button>
+            <StorageStatus state={saveState} />
+            {actualResults && <span className="status-msg" style={{ marginLeft: "auto", color: "#FFC838", fontWeight: 700 }}>Live score: {totalPts} pts</span>}
+          </div>
+
+          <div className="note">
+            Enter a final score for each match. The winner is worked out for you and advances automatically into
+            its slot in the next round. If you get a winner wrong, that team's whole path forward is wrong too.
+          </div>
+
+          <div className="bracket-scroll">
+            <div className="bracket">
+              {ROUNDS.map((round, rIdx) => (
+                <React.Fragment key={round.key}>
+                  <div className="round-col" style={{ gap: 10 * Math.pow(2, rIdx) }}>
+                    <div>
+                      <div className="round-label">{round.label}</div>
+                      <div className="round-pts">{round.pts} pts · +1 score</div>
+                    </div>
+                    {bracket[round.key].map((match, mIdx) => (
+                      <div className="matchup" key={mIdx} style={{ marginBottom: 6 * Math.pow(2, rIdx) }}>
+                        <Slot rk={round.key} mi={mIdx} side="home" match={match} onScoreChange={updateUserScore} />
+                        <Slot rk={round.key} mi={mIdx} side="away" match={match} onScoreChange={updateUserScore} />
+                        {round.key === "r32" && match.date && <div className="match-meta">{match.date} · {match.venue}</div>}
+                      </div>
+                    ))}
+                  </div>
+                  {rIdx < ROUNDS.length - 1 && <Connector height={440 / Math.pow(1.7, rIdx)} />}
+                </React.Fragment>
+              ))}
+              <Connector height={80} />
+              <div className="champion-col">
+                <div className="trophy">
+                  <div className="trophy-label">🏆 Champion</div>
+                  <div className={"champ-name" + (bracket.champion ? "" : " empty")}>{bracket.champion || "Pick through to find out"}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="legend">
+            <span><span className="dot" style={{ background: "#142C21", border: "1px solid #3A6651" }} /> No score yet</span>
+            <span><span className="dot" style={{ background: "#1F4D38" }} /> Your predicted winner</span>
+            <span><span className="dot" style={{ background: "#FFC838" }} /> Champion</span>
+            <span style={{ fontStyle: "italic" }}>Strikethrough = eliminated in your bracket</span>
+          </div>
+        </React.Fragment>
+      )}
+
+      {view === "leaderboard" && (
+        <div>
+          <div className="toolbar">
+            <button className="btn" onClick={loadLeaderboard} disabled={lbLoading}>{lbLoading ? "Refreshing…" : "Refresh"}</button>
+            {!actualResults && <span className="status-msg">Scores will appear once the admin enters real results.</span>}
+          </div>
+          {leaderboard.length === 0 ? (
+            <div className="empty-lb">{lbLoading ? "Loading entries…" : "No one has saved a bracket yet — be the first!"}</div>
+          ) : (
+            <table>
+              <thead>
+                <tr><th style={{ width: 50 }}>Rank</th><th>Team</th><th>R32</th><th>R16</th><th>QF</th><th>SF</th><th>Final</th><th>Total</th></tr>
+              </thead>
+              <tbody>
+                {leaderboard.map((entry, idx) => {
+                  const isMe = entry.name.toLowerCase() === teamName.trim().toLowerCase();
+                  const rankBg = idx === 0 ? "#FFD700" : idx === 1 ? "#C9C9C9" : idx === 2 ? "#CD7F32" : "#142C21";
+                  const rankColor = idx <= 2 ? "#2a1700" : "#B9C9BE";
+                  return (
+                    <tr key={entry.name} style={isMe ? { background: "rgba(255,200,56,0.08)" } : {}}>
+                      <td><span className="rank-badge" style={{ background: rankBg, color: rankColor }}>{idx + 1}</span></td>
+                      <td style={{ fontWeight: isMe ? 800 : 500, color: isMe ? "#FFC838" : "#F4F1E8" }}>{entry.name}{isMe ? " (you)" : ""}</td>
+                      <td>{entry.breakdown.r32 || 0}</td><td>{entry.breakdown.r16 || 0}</td><td>{entry.breakdown.qf || 0}</td>
+                      <td>{entry.breakdown.sf || 0}</td><td>{entry.breakdown.f || 0}</td>
+                      <td style={{ fontWeight: 800, color: "#FFC838" }}>{entry.total}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {view === "admin" && (
+        <div>
+          {!adminUnlocked ? (
+            <div className="pin-gate">
+              <div style={{ fontWeight: 800, fontSize: 16, textTransform: "uppercase", letterSpacing: "0.06em" }}>Admin PIN</div>
+              <div style={{ fontSize: 12.5, color: "#B9C9BE", marginTop: 6 }}>Only the pool organizer should enter real results.</div>
+              <div style={{ display: "flex", gap: 8, marginTop: 10, justifyContent: "center" }}>
+                <input type="password" className="pin-input" value={pinInput} onChange={(e) => setPinInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") tryUnlockAdmin(); }} placeholder="••••" />
+                <button className="btn btn-primary" onClick={tryUnlockAdmin}>Unlock</button>
+              </div>
+              {pinError && <div className="pin-error">{pinError}</div>}
+            </div>
+          ) : (
+            <React.Fragment>
+              <div className="toolbar">
+                <span className="status-msg" style={{ color: "#FFC838", fontWeight: 700, fontSize: 13 }}>🔓 Admin mode — entries here update everyone's live scores</span>
+                <button className="btn" style={{ marginLeft: "auto" }} onClick={resetActualResults}>Reset Results</button>
+                <StorageStatus state={adminSaveState} />
+              </div>
+              <div className="note">
+                The Round of 32 matchups are already confirmed — just enter the final score for each match as
+                games are played. The winner is worked out for you automatically and advances into the next round.
+              </div>
+              {ROUNDS.map((round) => {
+                const roundData = (actualResults || emptyBracket())[round.key];
+                return (
+                  <div key={round.key} style={{ marginBottom: 26 }}>
+                    <div className="admin-round-title">{round.label}</div>
+                    <div className="admin-grid">
+                      {roundData.map((match, mIdx) => (
+                        <div className="admin-card" key={mIdx}>
+                          <div className="admin-row">
+                            <input className="admin-team" value={match.home} placeholder={round.key === "r32" ? "" : "Auto-fills"} disabled />
+                            <input className="admin-score" value={match.homeScore} placeholder="–"
+                              onChange={(e) => updateAdminScore(round.key, mIdx, "home", e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
+                          </div>
+                          <div className="admin-vs">vs</div>
+                          <div className="admin-row">
+                            <input className="admin-team" value={match.away} placeholder={round.key === "r32" ? "" : "Auto-fills"} disabled />
+                            <input className="admin-score" value={match.awayScore} placeholder="–"
+                              onChange={(e) => updateAdminScore(round.key, mIdx, "away", e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
+                          </div>
+                          {match.winner && <div className="winner-tag">✓ {match.winner} advances</div>}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+              {actualResults && actualResults.champion && (
+                <div className="trophy">
+                  <div className="trophy-label">🏆 Champion</div>
+                  <div className="champ-name">{actualResults.champion}</div>
+                </div>
+              )}
+            </React.Fragment>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
